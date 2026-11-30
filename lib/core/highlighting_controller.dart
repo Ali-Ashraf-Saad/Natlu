@@ -231,6 +231,7 @@ class HighlightStore {
 /// Presentation layers (Mushaf, VerseList, dialogs, overlays) observe this single
 /// controller. They never need separate branches or conditional code per mode.
 class HighlightingController extends rq.HighlightingController {
+  late final StreamSubscription<rq.WordMatchedEvent> _wordVerdictSubscription;
   final HighlightStore _store = HighlightStore();
 
   // Remote Maglis state
@@ -284,7 +285,48 @@ class HighlightingController extends rq.HighlightingController {
     super.onAyahChanged,
     super.isTajweed = true,
     super.config = const rq.TrackerConfig(),
-  });
+  }) {
+    // Consume the exact event that produced each package verdict. Polling the
+    // package highlight store after an error can race with its ayah advance;
+    // the event stream is authoritative for the app's colors and cursor.
+    _wordVerdictSubscription =
+        wordMatchedEvents.listen(_applyWordVerdictEvent);
+  }
+
+  void _applyWordVerdictEvent(rq.WordMatchedEvent event) {
+    if (!_localRecordingActive) return;
+    final words = repository.getSurahWords(targetSurah);
+    if (event.wordId < 0 || event.wordId >= words.length) return;
+    final word = words[event.wordId];
+    final key = QuranCoordinate.packWordKey(
+      targetSurah,
+      word.ayah,
+      word.wordInAyah,
+    );
+
+    if (event.isRed) {
+      _store.markRed(targetSurah, word.ayah, word.wordInAyah);
+    } else if (event.isNeutral) {
+      _store.markNeutral(targetSurah, word.ayah, word.wordInAyah);
+    } else if (event.tajweedErrors != null &&
+        event.tajweedErrors!.isNotEmpty) {
+      final errors = event.tajweedErrors!
+          .map((e) => rq.ReciterError.fromMap(Map<String, dynamic>.from(e)))
+          .toList();
+      _store.markYellow(targetSurah, word.ayah, word.wordInAyah, errors);
+    } else {
+      _store.markGreen(targetSurah, word.ayah, word.wordInAyah);
+    }
+    _sessionVerifiedWords.add(key);
+    globalRevision.value++;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _wordVerdictSubscription.cancel();
+    super.dispose();
+  }
 
   // ── Package → Controller ingestion (the only read boundary) ──
 

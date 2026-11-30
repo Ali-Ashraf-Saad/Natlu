@@ -393,6 +393,8 @@ class HighlightingController extends ChangeNotifier {
 
   /// Moves the phoneme alignment cursor to an exact global word. This is
   /// intentionally public so clients can implement mid-ayah correction.
+  Stream<WordMatchedEvent> get wordMatchedEvents => _alignmentIsolate.wordStream;
+
   void jumpToWord(int globalWordIndex) {
     _pendingJumpToWord = globalWordIndex;
     if (_isolateStarted) {
