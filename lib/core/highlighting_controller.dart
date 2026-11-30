@@ -534,6 +534,7 @@ class HighlightingController extends rq.HighlightingController {
   }
 
   (int surah, int ayah, int word)? _requestedStartWord;
+  bool _localRecordingActive = false;
 
   /// Selects a word as the next local-recitation cursor. If recording is
   /// already active, the cursor is moved immediately.
@@ -545,7 +546,7 @@ class HighlightingController extends rq.HighlightingController {
       return;
     }
     _requestedStartWord = (surah, ayah, wordIndex);
-    if (state == rq.TrackerState.tracking) {
+    if (_localRecordingActive) {
       final request = _requestedStartWord!;
       _requestedStartWord = null;
       _beginTrackingAtWord(request.$1, request.$2, request.$3);
@@ -556,6 +557,7 @@ class HighlightingController extends rq.HighlightingController {
 
   @override
   void startRecordingSession() {
+    _localRecordingActive = true;
     final request = _requestedStartWord;
     _requestedStartWord = null;
     if (request == null) {
@@ -589,6 +591,12 @@ class HighlightingController extends rq.HighlightingController {
     super.jumpToWord(globalWord);
     globalRevision.value++;
     notifyListeners();
+  }
+
+  @override
+  void finalize() {
+    _localRecordingActive = false;
+    super.finalize();
   }
 
   /// Extracts word classification lists (green, yellow, red, wordErrors) for an ayah.
