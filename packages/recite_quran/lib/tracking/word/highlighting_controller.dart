@@ -65,6 +65,7 @@ class HighlightingController extends ChangeNotifier {
   // Isolate Pipeline
   final PhonemeAlignmentIsolate _alignmentIsolate = PhonemeAlignmentIsolate();
   bool _isolateStarted = false;
+  int? _pendingJumpToWord;
 
   // ASR State
   late final AsrTokenProcessor _tokenProcessor;
@@ -129,6 +130,11 @@ class HighlightingController extends ChangeNotifier {
 
     if (_targetSurah != 0) {
       _setSurahReference(forceClear: true, startGlobalWord: 0);
+    }
+    final pending = _pendingJumpToWord;
+    if (pending != null) {
+      _alignmentIsolate.jumpToWord(pending);
+      _pendingJumpToWord = null;
     }
   }
 
@@ -388,8 +394,10 @@ class HighlightingController extends ChangeNotifier {
   /// Moves the phoneme alignment cursor to an exact global word. This is
   /// intentionally public so clients can implement mid-ayah correction.
   void jumpToWord(int globalWordIndex) {
+    _pendingJumpToWord = globalWordIndex;
     if (_isolateStarted) {
       _alignmentIsolate.jumpToWord(globalWordIndex);
+      _pendingJumpToWord = null;
     }
   }
 
