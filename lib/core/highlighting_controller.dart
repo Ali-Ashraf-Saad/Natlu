@@ -1265,11 +1265,10 @@ class QuranHighlightPalette {
       greenBand: colors.green.withValues(alpha: isDark ? 0.18 : 0.14),
       yellowBand: colors.warning.withValues(alpha: isDark ? 0.18 : 0.20), // 0.14→0.20: amber on warm linen at 14% was near-invisible
       redBand: colors.red.withValues(alpha: isDark ? 0.18 : 0.14),
-      // One cursor only: the next word uses the same gold family as the
-      // original ayah indicator. The old implementation painted a full ayah
-      // band plus a second, lighter word band.
+      // The ayah keeps its gold band; the linked word cursor uses a darker,
+      // contrasting teal so the two indicators remain distinct.
       leadWordBand:
-          colors.gold.withValues(alpha: isDark ? 0.22 : 0.16),
+          colors.wordHighlight.withValues(alpha: isDark ? 0.42 : 0.34),
       activeAyahBorder: colors.gold.withValues(alpha: isDark ? 0.45 : 0.35),
       activeAyahBand: isDark
           ? colors.gold.withValues(alpha: 0.14)

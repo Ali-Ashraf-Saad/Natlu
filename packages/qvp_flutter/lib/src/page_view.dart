@@ -979,7 +979,9 @@ class QvpPageViewState extends State<QvpPageView>
                       ? () => _swipeDx = 0.0
                       : null,
               onLongPressStart:
-                  widget.selectionEnabled ? _onLongPressStart : null,
+                  (widget.selectionEnabled || widget.onWordLongPress != null)
+                      ? _onLongPressStart
+                      : null,
               onLongPressMoveUpdate:
                   widget.selectionEnabled ? _onLongPressMove : null,
               onLongPressEnd: widget.selectionEnabled ? _onLongPressEnd : null,
