@@ -39,9 +39,9 @@ class VerseSpanBuilder {
     required HighlightingController controller,
     required AppState app,
     required ThemeColors colors,
-    required List<TapGestureRecognizer> recognizersSink,
-    required void Function(int ayah, int wordIndex, String word) onWordErrorTap,
-    void Function(int ayah, int wordIndex)? onWordAudioTap,
+    required List<GestureRecognizer> recognizersSink,
+    required void Function(int ayah, int wordIndex, String word)
+        onWordLongPress,
   }) {
     final List<InlineSpan> spans = [];
     final bool enableGestures = !isAutoScrolling;
@@ -109,21 +109,15 @@ class VerseSpanBuilder {
       final word = words[i];
       final wordIdx = i;
 
-      TapGestureRecognizer? recognizer;
+      GestureRecognizer? recognizer;
       if (enableGestures) {
-        final bool isYellow = controller.isWordYellow(ayah, wordIdx, surah: surah);
-        final bool canTapWord =
-            !controller.isRemoteReciting || isYellow;
-        if (canTapWord) {
-          recognizer = TapGestureRecognizer()
-            ..onTap = () {
-              if (isYellow) {
-                onWordErrorTap(ayah, wordIdx, word);
-              } else {
-                onWordAudioTap?.call(ayah, wordIdx);
-              }
-            };
-          recognizersSink.add(recognizer);
+        // Do not consume a normal tap: the parent GestureDetector uses it to
+        // select the whole ayah. Only a long press selects an exact word.
+        if (!controller.isRemoteReciting) {
+          final longPress = LongPressGestureRecognizer()
+            ..onLongPress = () => onWordLongPress(ayah, wordIdx, word);
+          recognizer = longPress;
+          recognizersSink.add(longPress);
         }
       }
 

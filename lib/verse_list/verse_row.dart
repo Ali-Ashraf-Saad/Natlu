@@ -174,7 +174,7 @@ class _VerseRowState extends State<VerseRow> {
   int? _cachedWordColorsHash;
   int? _cachedWordColorsRevision;
 
-  final List<TapGestureRecognizer> _recognizers = [];
+  final List<GestureRecognizer> _recognizers = [];
   final GlobalKey _textKey = GlobalKey();
   bool _positionCheckScheduled = false;
   Timer? _delayedWordPositionTimer;
@@ -594,32 +594,13 @@ class _VerseRowState extends State<VerseRow> {
         app: app,
         colors: c,
         recognizersSink: _recognizers,
-        onWordErrorTap: (ayah, wordIdx, word) {
-          VerseRow.handleWordTap(
-            context: context,
-            surah: widget.verse.surah,
-            ayah: ayah,
-            wordIndex: wordIdx,
-            wordText: word,
-            controller: widget.controller,
-            isAutoScrolling: widget.isAutoScrolling,
-            isRecording: widget.isRecording,
-            onWordErrorTap: widget.onWordErrorTap,
-            onAyahTap: widget.onTap,
+        onWordLongPress: (ayah, wordIdx, word) {
+          widget.controller.beginRecitationAtWord(
+            widget.verse.surah,
+            ayah,
+            wordIdx,
           );
-        },
-        onWordAudioTap: (ayah, wordIdx) {
-          VerseRow.handleWordTap(
-            context: context,
-            surah: widget.verse.surah,
-            ayah: ayah,
-            wordIndex: wordIdx,
-            wordText: widget.verse.uthmaniWords[wordIdx],
-            controller: widget.controller,
-            isAutoScrolling: widget.isAutoScrolling,
-            isRecording: widget.isRecording,
-            onAyahTap: widget.onTap,
-          );
+          widget.onTap?.call();
         },
       );
     }

@@ -977,16 +977,21 @@ class _MushafViewState extends State<MushafView>
       }
     }
 
-    QuranInteractionService.handleWordTap(
-      context: context,
+    // A normal tap selects the whole ayah. Exact word correction is reserved
+    // for long press, matching the verse-list interaction.
+    QuranInteractionService.selectAyah(
       surah: surah,
       ayah: ayah,
-      wordIndex: wordIndex0,
-      wordText: w.text,
       controller: widget.controller,
-      isRecording: widget.isRecording,
-      onAyahTap: _notifyUnderlayIfRelevant,
+      onTap: _notifyUnderlayIfRelevant,
     );
+  }
+
+  void _onWordLongPress(BuildContext context, QvpPage page, int wordIndex) {
+    if (wordIndex < 0 || wordIndex >= page.words.length) return;
+    final w = page.words[wordIndex];
+    widget.controller.beginRecitationAtWord(w.surah, w.ayah, w.word - 1);
+    _notifyUnderlayIfRelevant();
   }
 
   void _onDecorationTap(QvpDecorationInfo dec) {
@@ -1234,6 +1239,8 @@ class _MushafViewState extends State<MushafView>
       isCurrent: pageNum == _currentPage,
       viewCtrl: _qvpViewCtrl,
       onWordTap: (ctx, page, wordIdx) => _onWordTap(ctx, page, wordIdx),
+      onWordLongPress: (ctx, page, wordIdx) =>
+          _onWordLongPress(ctx, page, wordIdx),
       onDecorationTap: (dec) => _onDecorationTap(dec),
       staticUnderlay: _paintStaticUnderlay,
       underlay: _paintUnderlay,
@@ -1258,6 +1265,8 @@ class _MushafPageItem extends StatefulWidget {
   final bool isCurrent;
   final QvpViewController viewCtrl;
   final void Function(BuildContext context, QvpPage page, int wordIndex) onWordTap;
+  final void Function(BuildContext context, QvpPage page, int wordIndex)
+      onWordLongPress;
   final void Function(QvpDecorationInfo dec) onDecorationTap;
   final void Function(ui.Canvas canvas, Size size, QvpPage page, QvpLayout? layout)? staticUnderlay;
   final void Function(ui.Canvas canvas, Size size, QvpPage page, QvpLayout? layout)? underlay;
@@ -1275,6 +1284,7 @@ class _MushafPageItem extends StatefulWidget {
     required this.isCurrent,
     required this.viewCtrl,
     required this.onWordTap,
+    required this.onWordLongPress,
     required this.onDecorationTap,
     this.staticUnderlay,
     this.underlay,
@@ -1359,14 +1369,19 @@ class _MushafPageItemState extends State<_MushafPageItem> {
           page: page,
           controller: widget.isCurrent ? widget.viewCtrl : null,
           panZoomEnabled: false,
-          selectionEnabled: false,
+           selectionEnabled: true,
           layout: MushafProvider.mushafLayout,
           hitMaxDistance: 28.0,
           paper: null,
           paperShadow: false,
           defaultInk: c.text,
           onSwipe: null, // Critical: let outer PageView drive horizontal motion
-          onWordTap: (word, _) => widget.onWordTap(context, page!, word.index),
+           onWordTap: (word, _) => widget.onWordTap(context, page!, word.index),
+           onSelectionChanged: (words) {
+             if (words.length == 1) {
+               widget.onWordLongPress(context, page!, words.first);
+             }
+           },
           onDecorationTap: (dec, _) => widget.onDecorationTap(dec),
           staticUnderlay: widget.staticUnderlay,
           underlay: widget.underlay,
