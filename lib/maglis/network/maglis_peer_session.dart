@@ -101,10 +101,10 @@ class MaglisPeerSession {
   /// broadcasts highlighting and Tajweed data.
   void updateActiveFloor(String? activeReciterId) {
     localStream?.getAudioTracks().forEach((t) {
+      // NOTE: only disable the outbound track. Never use Helper.setMicrophoneMute here:
+      // on Android it calls AudioManager.setMicrophoneMute(), a SYSTEM-WIDE mute that
+      // silences capture for every app until explicitly cleared.
       t.enabled = !isMicMuted;
-      try {
-        Helper.setMicrophoneMute(isMicMuted, t);
-      } catch (_) {}
     });
 
     // Keep all remote audio tracks enabled at full volume so all peers share audio
@@ -278,9 +278,6 @@ class MaglisPeerSession {
     if (localStream != null) {
       for (final track in localStream!.getAudioTracks()) {
         track.enabled = !isMicMuted;
-        try {
-          Helper.setMicrophoneMute(isMicMuted, track);
-        } catch (_) {}
         try {
           final senders = await pc.getSenders();
           if (!senders.any((s) => s.track?.kind == 'audio')) {
@@ -1086,9 +1083,6 @@ class MaglisPeerSession {
           for (final track in localStream!.getAudioTracks()) {
             track.enabled = !isMicMuted;
             try {
-              Helper.setMicrophoneMute(isMicMuted, track);
-            } catch (_) {}
-            try {
               final senders = await pc.getSenders();
               if (!senders.any((s) => s.track?.kind == 'audio')) {
                 await pc.addTrack(track, localStream!);
@@ -1220,9 +1214,6 @@ class MaglisPeerSession {
             for (final track in localStream!.getAudioTracks()) {
               track.enabled = true;
               try {
-                Helper.setMicrophoneMute(false, track);
-              } catch (_) {}
-              try {
                 final senders = await entry.value.getSenders();
                 if (!senders.any((s) => s.track?.kind == 'audio')) {
                   await entry.value.addTrack(track, localStream!);
@@ -1242,9 +1233,6 @@ class MaglisPeerSession {
     } else {
       localStream?.getAudioTracks().forEach((t) {
         t.enabled = !muted;
-        try {
-          Helper.setMicrophoneMute(muted, t);
-        } catch (_) {}
       });
     }
   }

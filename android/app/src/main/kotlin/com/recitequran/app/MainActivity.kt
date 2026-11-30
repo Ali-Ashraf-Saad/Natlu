@@ -57,6 +57,30 @@ class MainActivity : FlutterActivity() {
             addAction(Intent.ACTION_USER_PRESENT)
         }
         ContextCompat.registerReceiver(this, screenReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+
+        // The WebRTC "mic mute" helper calls AudioManager.setMicrophoneMute(), which is a
+        // SYSTEM-WIDE mute (it silences every app, not just our audio track). If a previous
+        // session left it on, the recorder receives pure digital silence and no speech is
+        // ever recognized. Always clear it when the activity starts.
+        unmuteMicrophone()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        unmuteMicrophone()
+    }
+
+    /**
+     * Clears the global (system-wide) microphone mute flag.
+     * This is not the same as disabling a WebRTC audio track; the global flag silences
+     * capture for the whole device until it is explicitly reset.
+     */
+    private fun unmuteMicrophone() {
+        try {
+            val am = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+            am?.setMicrophoneMute(false)
+        } catch (_: Throwable) {
+        }
     }
 
     override fun onDestroy() {
@@ -89,6 +113,9 @@ class MainActivity : FlutterActivity() {
                 val isInteractive = powerManager?.isInteractive ?: true
                 val isLocked = keyguardManager?.isKeyguardLocked ?: false
                 result.success((!isInteractive) || isLocked || isScreenOff)
+            } else if (call.method == "unmuteMicrophone") {
+                unmuteMicrophone()
+                result.success(true)
             } else {
                 result.notImplemented()
             }

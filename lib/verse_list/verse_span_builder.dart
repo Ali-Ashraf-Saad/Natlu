@@ -48,11 +48,11 @@ class VerseSpanBuilder {
     final bool isBlurEffective = app.isBlurEffective(isRecording: isRecording);
     final bool needsBlurCheck = isBlurEffective && !isAutoScrolling;
 
-    // Ultra-fast path for unselected verses:
-    // If the verse is not active, blur mode is not hiding words, no yellow errors, and not in remote session,
-    // we do not need per-word TextSpans or word recognizers.
-    // Building a single contiguous TextSpan slashes paragraph builder overhead by ~95%!
-    if (!isActive && !needsBlurCheck && !controller.isRemoteReciting) {
+    // Local word taps are meaningful even in an inactive ayah: they select the
+    // exact word from which the next correction session should begin.
+    if (!isActive &&
+        !needsBlurCheck &&
+        controller.isRemoteReciting) {
       bool hasYellowWord = false;
       final bool isTajweedMode = app.currentMode == AppMode.tajweed;
       if (isTajweedMode) {
@@ -113,7 +113,7 @@ class VerseSpanBuilder {
       if (enableGestures) {
         final bool isYellow = controller.isWordYellow(ayah, wordIdx, surah: surah);
         final bool canTapWord =
-            isActive || isYellow || controller.isRemoteReciting;
+            !controller.isRemoteReciting || isYellow;
         if (canTapWord) {
           recognizer = TapGestureRecognizer()
             ..onTap = () {

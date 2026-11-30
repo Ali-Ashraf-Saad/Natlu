@@ -9,19 +9,24 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  recite_quran: ^1.0.5
+  recite_quran:
+    path: packages/recite_quran
   qvp_flutter:
     path: packages/qvp_flutter
   url_launcher: ^6.3.2
 
-  audio_session: ^0.2.4
+  # 0.2.4 skips applying the Kotlin Android plugin on AGP 9 but still
+  # configures its extension, which breaks the Gradle build.
+  audio_session: 0.2.3
   audio_service: ^0.18.19
   flutter_displaymode: ^0.7.0
   http: ^1.2.2
-  in_app_update: ^5.0.0
+  # 5.0.0 requires Dart >=3.12; keep 4.x for the Flutter 3.41.5 toolchain.
+  in_app_update: 4.2.5
   path_provider: ^2.1.5
   permission_handler: ^13.0.1
-  record: ^7.1.1
+  # 7.x requires Dart >=3.12; 6.2.1 is the last release for Dart 3.11.
+  record: 6.2.1
   shared_preferences: ^2.2.0
   super_sliver_list: ^0.4.1
   archive: ^4.0.0
@@ -34,7 +39,9 @@ dependencies:
   cryptography: ^2.7.0
   bip340: ^0.3.1
   connectivity_plus: ^7.3.2
-  app_links: ^7.2.2
+  # Pinned to 7.0.0: 7.1.0+ requires Dart >=3.12, while this project builds
+  # with Flutter 3.41.5 (Dart 3.11.3). The AppLinks API used here is unchanged.
+  app_links: 7.0.0
   share_plus: ^13.3.1
 
 # PINNED, do not loosen without testing an iOS archive.

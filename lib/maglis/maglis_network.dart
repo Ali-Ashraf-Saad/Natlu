@@ -278,13 +278,6 @@ class MaglisNetworkEngine {
     // Unmute mic audio track so all room members hear each other continuously in conference call
     _peerSession.localStream?.getAudioTracks().forEach((track) {
       track.enabled = true;
-      if (!kIsWeb &&
-          (defaultTargetPlatform == TargetPlatform.android ||
-              defaultTargetPlatform == TargetPlatform.iOS)) {
-        try {
-          Helper.setMicrophoneMute(false, track);
-        } catch (_) {}
-      }
     });
     _peerSession.isMicMuted = false;
     MaglisPlatform.setSpeaker(true);

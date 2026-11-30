@@ -839,6 +839,7 @@ class _OrchestratorState extends State<_Orchestrator>
 
   Future<void> _startAudioRecordingStream() async {
     try {
+      await _ensureMicrophoneUnmuted();
       await _audio.start(
         onChunk: (chunk, isFinal) {
           // Software mute: drop mic frames while verse audio is playing or recording is inactive
@@ -871,6 +872,22 @@ class _OrchestratorState extends State<_Orchestrator>
         }
       }
     }
+  }
+
+  static const MethodChannel _audioLifecycleChannel =
+      MethodChannel('com.recitequran.app/audio_lifecycle');
+
+  /// Clears any leftover SYSTEM-WIDE microphone mute before opening the recorder.
+  ///
+  /// The WebRTC helper `Helper.setMicrophoneMute()` maps to Android's
+  /// `AudioManager.setMicrophoneMute()`, which silences capture for the entire
+  /// device (not just one track). If a Maglis session ever left it enabled, the
+  /// recorder receives pure digital silence and nothing is ever transcribed.
+  Future<void> _ensureMicrophoneUnmuted() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      await _audioLifecycleChannel.invokeMethod<bool>('unmuteMicrophone');
+    } catch (_) {}
   }
 
   /// Toggles recording on/off with hardware-safe locking.
@@ -913,6 +930,7 @@ class _OrchestratorState extends State<_Orchestrator>
 
         QuranAudioService.instance.stop();
         _engine.resetBuffer();
+        await _ensureMicrophoneUnmuted();
 
         if (_ctrl != null) {
           final int currentPage = AppState.instance.currentMushafPage.value;

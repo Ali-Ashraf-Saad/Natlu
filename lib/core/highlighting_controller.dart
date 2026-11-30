@@ -198,6 +198,28 @@ class HighlightStore {
       return s > surah || (s == surah && a >= startAyah);
     });
   }
+
+  /// Clear one word and all later words, preserving the prefix of the ayah.
+  void clearSurahFromWord(int surah, int ayah, int startWord) {
+    _states.removeWhere((key, _) {
+      final (s, a, w) = QuranCoordinate.unpackWordKey(key);
+      return s > surah ||
+          (s == surah && (a > ayah || (a == ayah && w >= startWord)));
+    });
+    _errors.removeWhere((key, _) {
+      final (s, a, w) = QuranCoordinate.unpackWordKey(key);
+      return s > surah ||
+          (s == surah && (a > ayah || (a == ayah && w >= startWord)));
+    });
+    _completedAyahs[surah]?.removeWhere((a) => a >= ayah);
+    _completedAyahs.removeWhere((s, _) => s > surah);
+    _ayahHighlightCounts.clear();
+    for (final key in _states.keys) {
+      final (s, a, _) = QuranCoordinate.unpackWordKey(key);
+      final ayahKey = QuranCoordinate.packAyahKey(s, a);
+      _ayahHighlightCounts[ayahKey] = (_ayahHighlightCounts[ayahKey] ?? 0) + 1;
+    }
+  }
 }
 
 /// HighlightingController
@@ -509,6 +531,64 @@ class HighlightingController extends rq.HighlightingController {
     }
     onSurahAutoAdvanced?.call(next, 1);
     return true;
+  }
+
+  (int surah, int ayah, int word)? _requestedStartWord;
+
+  /// Selects a word as the next local-recitation cursor. If recording is
+  /// already active, the cursor is moved immediately.
+  void beginRecitationAtWord(int surah, int ayah, int wordIndex) {
+    final verse = repository.getVerse(surah, ayah);
+    if (verse == null ||
+        wordIndex < 0 ||
+        wordIndex >= verse.uthmaniWords.length) {
+      return;
+    }
+    _requestedStartWord = (surah, ayah, wordIndex);
+    if (state == rq.TrackerState.tracking) {
+      final request = _requestedStartWord!;
+      _requestedStartWord = null;
+      _beginTrackingAtWord(request.$1, request.$2, request.$3);
+    } else {
+      setManualAyah(surah, ayah);
+    }
+  }
+
+  @override
+  void startRecordingSession() {
+    final request = _requestedStartWord;
+    _requestedStartWord = null;
+    if (request == null) {
+      super.startRecordingSession();
+    } else {
+      _beginTrackingAtWord(request.$1, request.$2, request.$3);
+    }
+  }
+
+  void _beginTrackingAtWord(int surah, int ayah, int wordIndex) {
+    final prefix = <int, (int status, List<rq.ReciterError>? errors)>{};
+    for (int i = 0; i < wordIndex; i++) {
+      final status = _store.getWordStatus(surah, ayah, i);
+      if (status != 0) {
+        prefix[i] = (status, _store.errorsFor(surah, ayah, i));
+      }
+    }
+
+    // Clear the package's private highlights from this ayah onward, so old
+    // verdicts cannot be copied back when the next ASR event arrives.
+    setManualAyah(surah, ayah);
+    super.startRecordingSession();
+    _store.clearSurahFromWord(surah, ayah, wordIndex);
+    for (final entry in prefix.entries) {
+      final (status, errors) = entry.value;
+      _store.setWordStatus(surah, ayah, entry.key, status, errors);
+    }
+
+    final globalWord =
+        repository.getAyahStartGlobalIndex(surah, ayah) + wordIndex;
+    super.jumpToWord(globalWord);
+    globalRevision.value++;
+    notifyListeners();
   }
 
   /// Extracts word classification lists (green, yellow, red, wordErrors) for an ayah.
@@ -1623,6 +1703,16 @@ abstract final class QuranInteractionService {
     VoidCallback? onAyahTap,
     List<rq.ReciterError>? overrideErrors,
   }) {
+    // For local use, tapping a word means "listen/correct from here", never
+    // "play this word". This works both before and during recording. The
+    // selected word and its suffix are rechecked while the already-checked
+    // prefix (including Tajweed notes) is preserved.
+    if (!controller.isRemoteReciting) {
+      controller.beginRecitationAtWord(surah, ayah, wordIndex);
+      onAyahTap?.call();
+      return;
+    }
+
     final bool isAlreadySelected =
         controller.targetSurah == surah && controller.activeAyah.value == ayah;
 

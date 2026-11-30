@@ -947,8 +947,9 @@ class _MushafViewState extends State<MushafView>
     bool isWordYellow(int a, int w0, int s) =>
         widget.controller.isWordYellow(a, w0, surah: s);
 
-    // Proximity snap: if tapped adjacent to a yellow word on the same line, snap to it.
-    if (!isWordYellow(ayah, wordIndex0, surah)) {
+    // Proximity snap is useful for opening a Tajweed note while idle, but
+    // during recording the tapped word is an exact correction cursor.
+    if (!widget.isRecording && !isWordYellow(ayah, wordIndex0, surah)) {
       if (effectiveIndex > 0 &&
           page.words[effectiveIndex - 1].line == w.line &&
           isWordYellow(
