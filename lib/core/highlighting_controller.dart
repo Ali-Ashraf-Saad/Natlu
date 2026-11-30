@@ -353,7 +353,12 @@ class HighlightingController extends rq.HighlightingController {
     final verse = repository.getVerse(surah, ayah);
     if (verse == null) return;
     final int wordCount = verse.uthmaniWords.length;
-    for (int w0 = 0; w0 < wordCount; w0++) {
+    final int firstWord = _localRecordingActive &&
+            surah == _localStartSurah &&
+            ayah == _localStartAyah
+        ? _localStartWord
+        : 0;
+    for (int w0 = firstWord; w0 < wordCount; w0++) {
       final current = _store.getWordStatus(surah, ayah, w0);
       if (current == 1) {
         // Already green: check if downgraded to yellow with Tajweed errors
@@ -535,6 +540,9 @@ class HighlightingController extends rq.HighlightingController {
 
   (int surah, int ayah, int word)? _requestedStartWord;
   bool _localRecordingActive = false;
+  int _localStartSurah = 0;
+  int _localStartAyah = 0;
+  int _localStartWord = 0;
 
   /// Selects a word as the next local-recitation cursor. If recording is
   /// already active, the cursor is moved immediately.
@@ -561,6 +569,9 @@ class HighlightingController extends rq.HighlightingController {
     final request = _requestedStartWord;
     _requestedStartWord = null;
     if (request == null) {
+      _localStartSurah = targetSurah;
+      _localStartAyah = activeAyah.value ?? 1;
+      _localStartWord = 0;
       super.startRecordingSession();
     } else {
       _beginTrackingAtWord(request.$1, request.$2, request.$3);
@@ -568,6 +579,9 @@ class HighlightingController extends rq.HighlightingController {
   }
 
   void _beginTrackingAtWord(int surah, int ayah, int wordIndex) {
+    _localStartSurah = surah;
+    _localStartAyah = ayah;
+    _localStartWord = wordIndex;
     final prefix = <int, (int status, List<rq.ReciterError>? errors)>{};
     for (int i = 0; i < wordIndex; i++) {
       final status = _store.getWordStatus(surah, ayah, i);
@@ -596,6 +610,9 @@ class HighlightingController extends rq.HighlightingController {
   @override
   void finalize() {
     _localRecordingActive = false;
+    _localStartSurah = 0;
+    _localStartAyah = 0;
+    _localStartWord = 0;
     super.finalize();
   }
 
@@ -1163,7 +1180,12 @@ class HighlightingController extends rq.HighlightingController {
     if (isRemoteReciting) return activeWordIndex;
     if (isAudioActive) return audioWordIndex;
     if (isRecording) {
-      for (int i = 0; i < totalWords; i++) {
+      final int firstWord = _localRecordingActive &&
+              surah == _localStartSurah &&
+              ayah == _localStartAyah
+          ? _localStartWord
+          : 0;
+      for (int i = firstWord; i < totalWords; i++) {
         if (!isWordRead(ayah, i, surah: surah)) {
           return i;
         }
