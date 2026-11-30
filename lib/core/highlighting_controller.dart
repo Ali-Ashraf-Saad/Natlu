@@ -544,6 +544,7 @@ class HighlightingController extends rq.HighlightingController {
   int _localStartAyah = 0;
   int _localStartWord = 0;
   final Set<int> _sessionVerifiedWords = <int>{};
+  bool _resettingEngineForRecording = false;
 
   bool get hasPendingStartWord => !_localRecordingActive &&
       _requestedStartWord != null;
@@ -577,7 +578,12 @@ class HighlightingController extends rq.HighlightingController {
       _localStartSurah = targetSurah;
       _localStartAyah = activeAyah.value ?? 1;
       _localStartWord = 0;
-      super.startRecordingSession();
+      _resettingEngineForRecording = true;
+      try {
+        super.startRecordingSession();
+      } finally {
+        _resettingEngineForRecording = false;
+      }
     } else {
       _beginTrackingAtWord(request.$1, request.$2, request.$3);
     }
@@ -590,7 +596,12 @@ class HighlightingController extends rq.HighlightingController {
     // Clear the package's private highlights from this ayah onward, while
     // retaining the app store so previous colors remain visible.
     setManualAyah(surah, ayah);
-    super.startRecordingSession();
+    _resettingEngineForRecording = true;
+    try {
+      super.startRecordingSession();
+    } finally {
+      _resettingEngineForRecording = false;
+    }
 
     final globalWord =
         repository.getAyahStartGlobalIndex(surah, ayah) + wordIndex;
@@ -1126,7 +1137,13 @@ class HighlightingController extends rq.HighlightingController {
   @override
   void clearHighlightsFromAyah(int startAyah, {int? surah}) {
     final s = surah ?? targetSurah;
-    _store.clearSurahFromAyah(s, startAyah);
+    // The package calls this while resetting its private tracker at the start
+    // of every recording session. That must not erase the app's visible
+    // history; the explicit "Clear highlights" action calls this with the
+    // guard disabled and still clears everything.
+    if (!_resettingEngineForRecording) {
+      _store.clearSurahFromAyah(s, startAyah);
+    }
     super.clearHighlightsFromAyah(startAyah);
     globalRevision.value++;
     notifyListeners();
