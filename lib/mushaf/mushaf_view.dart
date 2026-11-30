@@ -11,6 +11,7 @@ import '../core/app_state.dart';
 import '../core/highlighting_controller.dart';
 import '../core/platform_utils.dart';
 import '../maglis/maglis_controller.dart';
+import '../ui/widgets/dialogs/dialog_service.dart';
 import 'mushaf_overlays.dart';
 import 'mushaf_provider.dart';
 
@@ -979,6 +980,19 @@ class _MushafViewState extends State<MushafView>
 
     // A normal tap selects the whole ayah. Exact word correction is reserved
     // for long press, matching the verse-list interaction.
+    if (widget.controller.isWordYellow(ayah, wordIndex0, surah: surah)) {
+      DialogService.showTajweedError(
+        context,
+        word: w.text,
+        errors:
+            widget.controller.getWordErrors(ayah, wordIndex0, surah: surah) ??
+                const [],
+        surah: surah,
+        ayah: ayah,
+        wordIndex: wordIndex0,
+      );
+      return;
+    }
     QuranInteractionService.selectAyah(
       surah: surah,
       ayah: ayah,

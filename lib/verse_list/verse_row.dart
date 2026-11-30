@@ -602,6 +602,20 @@ class _VerseRowState extends State<VerseRow> {
           );
           widget.onTap?.call();
         },
+        onWordErrorTap: (ayah, wordIdx, word) {
+          VerseRow.handleWordTap(
+            context: context,
+            surah: widget.verse.surah,
+            ayah: ayah,
+            wordIndex: wordIdx,
+            wordText: word,
+            controller: widget.controller,
+            isAutoScrolling: widget.isAutoScrolling,
+            isRecording: widget.isRecording,
+            onWordErrorTap: widget.onWordErrorTap,
+            onAyahTap: widget.onTap,
+          );
+        },
       );
     }
 

@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'dart:async';
 import '../core/highlighting_controller.dart';
 import '../core/app_state.dart';
 
@@ -42,6 +43,8 @@ class VerseSpanBuilder {
     required List<GestureRecognizer> recognizersSink,
     required void Function(int ayah, int wordIndex, String word)
         onWordLongPress,
+    required void Function(int ayah, int wordIndex, String word)
+        onWordErrorTap,
   }) {
     final List<InlineSpan> spans = [];
     final bool enableGestures = !isAutoScrolling;
@@ -114,10 +117,34 @@ class VerseSpanBuilder {
         // Do not consume a normal tap: the parent GestureDetector uses it to
         // select the whole ayah. Only a long press selects an exact word.
         if (!controller.isRemoteReciting) {
-          final longPress = LongPressGestureRecognizer()
-            ..onLongPress = () => onWordLongPress(ayah, wordIdx, word);
-          recognizer = longPress;
-          recognizersSink.add(longPress);
+          final isYellow =
+              controller.isWordYellow(ayah, wordIdx, surah: surah);
+          if (isYellow) {
+            // Yellow tap opens the Tajweed explanation. A hold on the same
+            // word still selects it as the next recitation cursor.
+            Timer? holdTimer;
+            bool held = false;
+            final tap = TapGestureRecognizer()
+              ..onTapDown = (_) {
+                held = false;
+                holdTimer = Timer(const Duration(milliseconds: 500), () {
+                  held = true;
+                  onWordLongPress(ayah, wordIdx, word);
+                });
+              }
+              ..onTap = () {
+                holdTimer?.cancel();
+                if (!held) onWordErrorTap(ayah, wordIdx, word);
+              }
+              ..onTapCancel = () => holdTimer?.cancel();
+            recognizer = tap;
+            recognizersSink.add(tap);
+          } else {
+            final longPress = LongPressGestureRecognizer()
+              ..onLongPress = () => onWordLongPress(ayah, wordIdx, word);
+            recognizer = longPress;
+            recognizersSink.add(longPress);
+          }
         }
       }
 
