@@ -358,30 +358,30 @@ class HighlightingController extends rq.HighlightingController {
             ayah == _localStartAyah
         ? _localStartWord
         : 0;
-    for (int w0 = firstWord; w0 < wordCount; w0++) {
-      final current = _store.getWordStatus(surah, ayah, w0);
-      if (current == 1) {
-        // Already green: check if downgraded to yellow with Tajweed errors
-        if (super.isWordYellow(ayah, w0, surah: surah)) {
-          final errors = super.getWordErrors(ayah, w0, surah: surah);
-          _store.markYellow(surah, ayah, w0, errors);
-        }
-        continue;
-      }
-      if (current != 0) continue;
 
-      // Word has no verdict yet in store: check engine
+    for (int w0 = firstWord; w0 < wordCount; w0++) {
+      final key = QuranCoordinate.packWordKey(surah, ayah, w0);
+      // A fresh verdict always replaces the previous stored color. This keeps
+      // the history visible while allowing a reread to correct it.
       if (super.isWordGreen(ayah, w0, surah: surah)) {
         _store.markGreen(surah, ayah, w0);
+        _sessionVerifiedWords.add(key);
       } else if (super.isWordYellow(ayah, w0, surah: surah)) {
-        final errors = super.getWordErrors(ayah, w0, surah: surah);
-        _store.markYellow(surah, ayah, w0, errors);
+        _store.markYellow(
+          surah,
+          ayah,
+          w0,
+          super.getWordErrors(ayah, w0, surah: surah),
+        );
+        _sessionVerifiedWords.add(key);
       } else if (super.isWordRed(ayah, w0, surah: surah)) {
         _store.markRed(surah, ayah, w0);
+        _sessionVerifiedWords.add(key);
       } else if (super.isWordNeutral(ayah, w0, surah: surah)) {
         _store.markNeutral(surah, ayah, w0);
+        _sessionVerifiedWords.add(key);
       } else {
-        // Sequential recitation: words after the first unspoken word cannot be spoken yet.
+        // Do not let an old color count as a new verdict in this session.
         break;
       }
     }
@@ -543,6 +543,10 @@ class HighlightingController extends rq.HighlightingController {
   int _localStartSurah = 0;
   int _localStartAyah = 0;
   int _localStartWord = 0;
+  final Set<int> _sessionVerifiedWords = <int>{};
+
+  bool get hasPendingStartWord => !_localRecordingActive &&
+      _requestedStartWord != null;
 
   /// Selects a word as the next local-recitation cursor. If recording is
   /// already active, the cursor is moved immediately.
@@ -566,6 +570,7 @@ class HighlightingController extends rq.HighlightingController {
   @override
   void startRecordingSession() {
     _localRecordingActive = true;
+    _sessionVerifiedWords.clear();
     final request = _requestedStartWord;
     _requestedStartWord = null;
     if (request == null) {
@@ -582,23 +587,10 @@ class HighlightingController extends rq.HighlightingController {
     _localStartSurah = surah;
     _localStartAyah = ayah;
     _localStartWord = wordIndex;
-    final prefix = <int, (int status, List<rq.ReciterError>? errors)>{};
-    for (int i = 0; i < wordIndex; i++) {
-      final status = _store.getWordStatus(surah, ayah, i);
-      if (status != 0) {
-        prefix[i] = (status, _store.errorsFor(surah, ayah, i));
-      }
-    }
-
-    // Clear the package's private highlights from this ayah onward, so old
-    // verdicts cannot be copied back when the next ASR event arrives.
+    // Clear the package's private highlights from this ayah onward, while
+    // retaining the app store so previous colors remain visible.
     setManualAyah(surah, ayah);
     super.startRecordingSession();
-    _store.clearSurahFromWord(surah, ayah, wordIndex);
-    for (final entry in prefix.entries) {
-      final (status, errors) = entry.value;
-      _store.setWordStatus(surah, ayah, entry.key, status, errors);
-    }
 
     final globalWord =
         repository.getAyahStartGlobalIndex(surah, ayah) + wordIndex;
@@ -610,6 +602,7 @@ class HighlightingController extends rq.HighlightingController {
   @override
   void finalize() {
     _localRecordingActive = false;
+    _sessionVerifiedWords.clear();
     _localStartSurah = 0;
     _localStartAyah = 0;
     _localStartWord = 0;
@@ -1177,6 +1170,13 @@ class HighlightingController extends rq.HighlightingController {
         (targetSurah != 0 && targetSurah != surah)) {
       return null;
     }
+    final pending = _requestedStartWord;
+    if (!_localRecordingActive &&
+        pending != null &&
+        pending.$1 == surah &&
+        pending.$2 == ayah) {
+      return pending.$3;
+    }
     if (isRemoteReciting) return activeWordIndex;
     if (isAudioActive) return audioWordIndex;
     if (isRecording) {
@@ -1186,7 +1186,8 @@ class HighlightingController extends rq.HighlightingController {
           ? _localStartWord
           : 0;
       for (int i = firstWord; i < totalWords; i++) {
-        if (!isWordRead(ayah, i, surah: surah)) {
+        final key = QuranCoordinate.packWordKey(surah, ayah, i);
+        if (!_sessionVerifiedWords.contains(key)) {
           return i;
         }
       }

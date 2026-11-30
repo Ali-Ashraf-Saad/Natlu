@@ -1004,12 +1004,8 @@ class _OrchestratorState extends State<_Orchestrator>
             AppState.instance.saveMushafPage(mappedPage);
           }
 
-          // Only clear highlighting when the reciter presses the record button:
-          // The current verse and any verse coming after it clears its coloring/highlighting
-          // so it can be recolored by the new record. Verses before are strictly preserved.
-          _ctrl!.clearHighlightsForwardFrom(selectedSurah, selectedAyah);
-          MaglisController.instance
-              .clearHighlightsFrom(selectedSurah, selectedAyah);
+          // Preserve existing colors when starting/restarting a session.
+          // New verdicts overwrite the color of the word they evaluate.
 
           _lastProcessedAyah = null;
           _lastProcessedSurah = null;

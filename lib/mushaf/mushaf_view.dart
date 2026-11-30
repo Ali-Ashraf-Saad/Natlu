@@ -1369,7 +1369,7 @@ class _MushafPageItemState extends State<_MushafPageItem> {
           page: page,
           controller: widget.isCurrent ? widget.viewCtrl : null,
           panZoomEnabled: false,
-           selectionEnabled: true,
+           selectionEnabled: false,
           layout: MushafProvider.mushafLayout,
           hitMaxDistance: 28.0,
           paper: null,
@@ -1377,11 +1377,8 @@ class _MushafPageItemState extends State<_MushafPageItem> {
           defaultInk: c.text,
           onSwipe: null, // Critical: let outer PageView drive horizontal motion
            onWordTap: (word, _) => widget.onWordTap(context, page!, word.index),
-           onSelectionChanged: (words) {
-             if (words.length == 1) {
-               widget.onWordLongPress(context, page!, words.first);
-             }
-           },
+           onWordLongPress: (word, _) =>
+               widget.onWordLongPress(context, page!, word.index),
           onDecorationTap: (dec, _) => widget.onDecorationTap(dec),
           staticUnderlay: widget.staticUnderlay,
           underlay: widget.underlay,

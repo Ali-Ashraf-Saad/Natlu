@@ -217,6 +217,13 @@ class QvpViewController extends ChangeNotifier {
 /// hit that found it. The index is `word.index`.
 typedef QvpWordTapCallback = void Function(QvpWordInfo word, QvpHit hit);
 
+/// A long press on one exact word, without enabling the visual text-selection
+/// band.
+typedef QvpWordLongPressCallback = void Function(
+  QvpWordInfo word,
+  QvpHit hit,
+);
+
 /// A tap on a decoration (ayah mark, surah banner, …) that is not a word, and
 /// the hit that found it: line / distance / isExact, as for a word.
 typedef QvpDecorationTapCallback = void Function(
@@ -234,6 +241,7 @@ class QvpPageView extends StatefulWidget {
     this.defaultInk,
     this.controller,
     this.onWordTap,
+    this.onWordLongPress,
     this.onDecorationTap,
     this.onEmptyTap,
     this.onSelectionChanged,
@@ -325,6 +333,9 @@ class QvpPageView extends StatefulWidget {
 
   /// Tap on a word (gap-aware), with the word and its hit.
   final QvpWordTapCallback? onWordTap;
+
+  /// Long press on a word without creating a persistent selection highlight.
+  final QvpWordLongPressCallback? onWordLongPress;
 
   /// Tap on a decoration that is not a word, with the decoration and its hit.
   final QvpDecorationTapCallback? onDecorationTap;
@@ -851,9 +862,13 @@ class QvpPageViewState extends State<QvpPageView>
   }
 
   void _onLongPressStart(LongPressStartDetails d) {
-    if (!widget.selectionEnabled) return;
     final h = _hitAt(d.localPosition, maxDistance: widget.hitMaxDistance);
     if (h == null || h.word < 0) return;
+    if (widget.onWordLongPress != null) {
+      widget.onWordLongPress!(page.words[h.word], h);
+      return;
+    }
+    if (!widget.selectionEnabled) return;
     _selecting = true;
     _selAnchor = h.word;
     _updateSelection(h.word);

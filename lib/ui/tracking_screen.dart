@@ -448,9 +448,13 @@ class _TrackingScreenState extends State<TrackingScreen>
                                 },
                                 surahName: surahName,
                                 onSurahTap: _showSurahPicker,
-                                onSettingsTap: () {
-                                  _showSettingsDialog();
-                                },
+                                 onSettingsTap: () {
+                                   _showSettingsDialog();
+                                 },
+                                 onClearHighlights: () {
+                                   if (widget.isRecording) return;
+                                   widget.controller.clearHighlights();
+                                 },
                                 isInMaglis: maglis.inSession,
                                 maglisRoomCode: maglis.roomCode,
                                 maglisPeerCount: peerCount,

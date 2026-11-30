@@ -19,6 +19,7 @@ class BottomActionBar extends StatelessWidget {
   final String surahName;
   final VoidCallback onSurahTap;
   final VoidCallback onSettingsTap;
+  final VoidCallback onClearHighlights;
   final bool isInMaglis;
   final VoidCallback? onMaglisTap;
   final VoidCallback? onMaglisExitTap;
@@ -39,6 +40,7 @@ class BottomActionBar extends StatelessWidget {
     required this.surahName,
     required this.onSurahTap,
     required this.onSettingsTap,
+    required this.onClearHighlights,
     this.isInMaglis = false,
     this.onMaglisTap,
     this.onMaglisExitTap,
@@ -396,9 +398,26 @@ class BottomActionBar extends StatelessWidget {
                                               ),
                                             ),
                                             SizedBox(width: gap),
-                                            _buildActionButton(
-                                              child: Icon(
-                                                Icons.tune_rounded,
+                                             _buildActionButton(
+                                               child: Icon(
+                                                 Icons.layers_clear_rounded,
+                                                 size: 18.5,
+                                                 color: _btnFg(isDark),
+                                               ),
+                                               tooltip: isAr
+                                                   ? 'حذف كل الألوان'
+                                                   : 'Clear highlights',
+                                               isActive: false,
+                                               isDark: isDark,
+                                               width: stdBtnWidth,
+                                               height: btnHeight,
+                                               dockHeight: dockHeight,
+                                               onTap: onClearHighlights,
+                                             ),
+                                             SizedBox(width: gap),
+                                             _buildActionButton(
+                                               child: Icon(
+                                                 Icons.tune_rounded,
                                                 size: 18.5,
                                                 color: _btnFg(isDark),
                                               ),
